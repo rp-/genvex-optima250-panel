@@ -25,10 +25,16 @@ namespace esphome::genvex_panel {
 // Fan speeds (service 10–15): supply step 1–3, then extract step 1–3, written to 0x13–0x18.
 static constexpr uint8_t FAN_SPEED_COUNT = 6;
 
-// Larger jumps between two cycles (raw, 10 K) need confirmation by the next cycle: the two
-// bytes of a temperature are read separately, so a word crossing a 256 boundary in between
-// reads ±25.6 K off once.
+// Larger jumps between two cycles (raw, 10 K) need confirmation by the next cycle.
 static constexpr uint16_t TEMP_MAX_JUMP = 100;
+
+// The two bytes of a temperature are read ~250 ms apart, high byte first: a word crossing a
+// 256 boundary in between reads ±256 off (0x01FF -> 0x0200 as 0x0100, back as 0x02FF). On a
+// temperature sitting at such a boundary this repeats for several cycles, which would pass
+// as confirmed, so such reads are corrected by ±256 instead. After TEMP_TORN_LIMIT
+// corrections in a row the last accepted value is taken as the wrong one.
+static constexpr uint16_t TEMP_TORN_TOLERANCE = 10;  // raw, 1 K
+static constexpr uint8_t TEMP_TORN_LIMIT = 8;        // cycles, ~2 min
 
 // Fan mode as offered to the user (fan entity: off, speed 1–3, preset "Boost"). OFF is the
 // panel's calendar "H0", BOOST its "step 4" (step 3 at 100 %).
@@ -127,6 +133,7 @@ class GenvexPanel : public Component, public uart::UARTDevice {
   uint8_t temp_hi_[17]{};
   uint16_t temp_raw_[9]{};      // last accepted word per temperature (index = register / 2)
   uint16_t temp_pending_[9]{};  // jump waiting for confirmation
+  uint8_t temp_torn_[9]{};      // torn reads corrected in a row
   uint16_t temp_valid_{0};
   uint8_t status_last_[2][0x18]{};  // last value per non-temperature read, banks 01/02
   uint32_t status_seen_[2]{};

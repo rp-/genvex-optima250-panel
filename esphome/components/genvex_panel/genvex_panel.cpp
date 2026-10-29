@@ -309,9 +309,20 @@ void GenvexPanel::decode_read_(uint8_t a, uint8_t b, uint8_t value) {
       return;
     }
 #ifdef USE_SENSOR
-    const uint16_t raw = (static_cast<uint16_t>(this->temp_hi_[b - 1]) << 8) | value;
+    uint16_t raw = (static_cast<uint16_t>(this->temp_hi_[b - 1]) << 8) | value;
     const uint8_t word = b / 2;
     const uint16_t bit = 1U << word;
+    if (this->temp_valid_ & bit) {
+      const int last = this->temp_raw_[word];
+      const int fixed = raw > last ? raw - 256 : raw + 256;
+      if (fixed < 0 || std::abs(fixed - last) > TEMP_TORN_TOLERANCE) {
+        this->temp_torn_[word] = 0;
+      } else if (this->temp_torn_[word] < TEMP_TORN_LIMIT) {
+        this->temp_torn_[word]++;
+        ESP_LOGD(TAG, "temperature %02X/%02X: torn read %u, using %d", b - 1, b, static_cast<unsigned>(raw), fixed);
+        raw = fixed;
+      }
+    }
     if ((this->temp_valid_ & bit) && raw != this->temp_pending_[word] &&
         std::abs(static_cast<int>(raw) - static_cast<int>(this->temp_raw_[word])) > TEMP_MAX_JUMP) {
       ESP_LOGD(TAG, "temperature %02X/%02X: %u -> %u, waiting for confirmation", b - 1, b,
