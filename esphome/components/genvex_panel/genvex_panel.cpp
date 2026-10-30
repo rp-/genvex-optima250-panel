@@ -170,6 +170,13 @@ void GenvexPanel::loop() {
     this->publish_controls_();
   }
 
+  if (now - this->snapshot_start_ >= this->snapshot_wait_) {
+    this->uptime_ms_ += now - this->snapshot_start_;
+    this->snapshot_start_ = now;
+    this->snapshot_wait_ = SNAPSHOT_INTERVAL_MS;
+    this->log_snapshot_();
+  }
+
   if (this->phase_ == Phase::BOOT_PAUSE) {
     if (now - this->phase_start_ < this->boot_delay_)
       return;
@@ -301,6 +308,32 @@ void GenvexPanel::record_result_(bool ok) {
 #endif
 }
 
+void GenvexPanel::log_snapshot_() {
+  // registers read so far, temperatures as raw words in register order ("-" until valid)
+  char regs[128]{};
+  size_t len = 0;
+  for (uint8_t bank = 0; bank < 2; bank++) {
+    for (uint8_t b = 0; b < 0x18 && len < sizeof(regs); b++) {
+      if (this->status_seen_[bank] & (1UL << b))
+        len += snprintf(regs + len, sizeof(regs) - len, " %02X %02X=%02X", bank + 1, b, this->status_last_[bank][b]);
+    }
+  }
+  char temps[64]{};
+  len = 0;
+  for (uint8_t word = 1; word <= 8 && len < sizeof(temps); word++) {
+    if (this->temp_valid_ & (1U << word)) {
+      len += snprintf(temps + len, sizeof(temps) - len, " %u", static_cast<unsigned>(this->temp_raw_[word]));
+    } else {
+      len += snprintf(temps + len, sizeof(temps) - len, " -");
+    }
+  }
+  const uint32_t minutes = this->uptime_ms_ / 60000;
+  ESP_LOGI(TAG,
+           "status:%s; temperatures (raw)%s; %" PRIu32 " transactions, %" PRIu32 " failed; "
+           "up %" PRIu32 "h%02" PRIu32 "m",
+           regs, temps, this->transactions_, this->failures_, minutes / 60, minutes % 60);
+}
+
 void GenvexPanel::decode_read_(uint8_t a, uint8_t b, uint8_t value) {
   if (a == 0x01 && b >= 0x01 && b <= 0x10) {
     // temperatures: big-endian 16-bit words, high byte at odd register
@@ -330,6 +363,7 @@ void GenvexPanel::decode_read_(uint8_t a, uint8_t b, uint8_t value) {
       this->temp_pending_[word] = raw;
       return;
     }
+    const bool first = !(this->temp_valid_ & bit);
     this->temp_raw_[word] = raw;
     this->temp_pending_[word] = raw;
     this->temp_valid_ |= bit;
@@ -351,8 +385,16 @@ void GenvexPanel::decode_read_(uint8_t a, uint8_t b, uint8_t value) {
       default:
         break;
     }
-    if (target != nullptr)
+    if (target != nullptr) {
       target->publish_state(celsius);
+    } else if (first) {
+      ESP_LOGD(TAG, "temperature %02X/%02X = %u", b - 1, b, static_cast<unsigned>(raw));
+      this->temp_logged_[word] = raw;
+    } else if (std::abs(static_cast<int>(raw) - static_cast<int>(this->temp_logged_[word])) >= TEMP_LOG_STEP) {
+      ESP_LOGD(TAG, "temperature %02X/%02X: %u -> %u", b - 1, b, static_cast<unsigned>(this->temp_logged_[word]),
+               static_cast<unsigned>(raw));
+      this->temp_logged_[word] = raw;
+    }
 #endif
     return;
   }

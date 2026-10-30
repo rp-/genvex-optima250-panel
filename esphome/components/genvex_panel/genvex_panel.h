@@ -36,6 +36,15 @@ static constexpr uint16_t TEMP_MAX_JUMP = 100;
 static constexpr uint16_t TEMP_TORN_TOLERANCE = 10;  // raw, 1 K
 static constexpr uint8_t TEMP_TORN_LIMIT = 8;        // cycles, ~2 min
 
+// Temperatures no sensor publishes (the unused inputs T5/T6/T8/T9 on the reference unit) are
+// logged when they move this far from the last logged value; T6 jitters by a few counts.
+static constexpr uint16_t TEMP_LOG_STEP = 10;  // raw, 1 K
+
+// Snapshot of all read registers in the log: once the network is up after boot (the values
+// read at power-up are logged before that), then hourly, which also shows the log is alive.
+static constexpr uint32_t SNAPSHOT_FIRST_MS = 60 * 1000;
+static constexpr uint32_t SNAPSHOT_INTERVAL_MS = 60 * 60 * 1000;
+
 // Fan mode as offered to the user (fan entity: off, speed 1–3, preset "Boost"). OFF is the
 // panel's calendar "H0", BOOST its "step 4" (step 3 at 100 %).
 enum FanMode : uint8_t { FAN_OFF = 0, FAN_STEP1 = 1, FAN_STEP2 = 2, FAN_STEP3 = 3, FAN_BOOST = 4 };
@@ -115,6 +124,7 @@ class GenvexPanel : public Component, public uart::UARTDevice {
   void evaluate_(const CycleItem &item, uint8_t sent_value);
   void decode_read_(uint8_t a, uint8_t b, uint8_t value);
   void record_result_(bool ok);
+  void log_snapshot_();
   void save_();
   void load_fan_speeds_();
   void publish_controls_();
@@ -134,6 +144,7 @@ class GenvexPanel : public Component, public uart::UARTDevice {
   uint16_t temp_raw_[9]{};      // last accepted word per temperature (index = register / 2)
   uint16_t temp_pending_[9]{};  // jump waiting for confirmation
   uint8_t temp_torn_[9]{};      // torn reads corrected in a row
+  uint16_t temp_logged_[9]{};   // last logged word of temperatures without a sensor
   uint16_t temp_valid_{0};
   uint8_t status_last_[2][0x18]{};  // last value per non-temperature read, banks 01/02
   uint32_t status_seen_[2]{};
@@ -142,6 +153,9 @@ class GenvexPanel : public Component, public uart::UARTDevice {
   uint32_t failures_{0};
   bool link_ok_{false};
   bool link_reported_{false};
+  uint32_t snapshot_start_{0};
+  uint32_t snapshot_wait_{SNAPSHOT_FIRST_MS};
+  uint64_t uptime_ms_{0};  // advanced at each snapshot
   HighFrequencyLoopRequester high_freq_;
 
   // configuration / settings

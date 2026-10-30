@@ -16,6 +16,9 @@ exactly the panel's poll cycle ([docs/protocol.md](../docs/protocol.md)).
 - corrects torn 16-bit temperature reads (±25.6 K when a value crosses a 256 boundary
   between its two byte reads); any other jump of more than 10 K is only published once
   the next cycle confirms it;
+- logs every change of the status registers and of temperatures no sensor publishes
+  (from 1 K), plus a snapshot of all read values, the transaction and failure counts and
+  the uptime 1 min after boot and then hourly (e.g. for ESPHome's `syslog`);
 - keeps fan step, setpoint and preheater in flash; boost ends after `boost_duration`;
 - optionally makes the fan speeds per step (service 10–15) adjustable from Home Assistant;
 - sends the room temperature from any ESPHome sensor (e.g. an SHT41) as write `47`.
