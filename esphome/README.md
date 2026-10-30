@@ -13,8 +13,9 @@ exactly the panel's poll cycle ([docs/protocol.md](../docs/protocol.md)).
   power-up reads first; only addresses the panel itself uses are ever written;
 - checks every reply (tag, write echo, both read copies equal) and reports the link state;
 - decodes temperatures, fan speeds, the bypass state and the "running" bit;
-- suppresses one-cycle temperature spikes from torn 16-bit reads (a jump of more than
-  10 K is only published once the next cycle confirms it);
+- corrects torn 16-bit temperature reads (±25.6 K when a value crosses a 256 boundary
+  between its two byte reads); any other jump of more than 10 K is only published once
+  the next cycle confirms it;
 - keeps fan step, setpoint and preheater in flash; boost ends after `boost_duration`;
 - optionally makes the fan speeds per step (service 10–15) adjustable from Home Assistant;
 - sends the room temperature from any ESPHome sensor (e.g. an SHT41) as write `47`.
