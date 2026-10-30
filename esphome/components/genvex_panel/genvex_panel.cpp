@@ -264,7 +264,16 @@ void GenvexPanel::evaluate_(const CycleItem &item, uint8_t sent_value) {
     this->record_result_(ok);
     return;
   }
-  // reads: both copies must agree before a value is used
+  // reads: both copies must agree before a value is used. Two valid copies that differ only in
+  // the value mean the board updated it in between (e.g. a temperature at a 256 boundary flips
+  // its high byte): dropped as well, but the link is fine.
+  if (this->reply2_len_ == 2 && this->reply2_[0] == this->reply1_[0] && this->reply2_[1] != this->reply1_[1]) {
+    ESP_LOGD(TAG, "%02X %02X: value changed between copies (%02X, %02X)", item.a, item.b, this->reply1_[1],
+             this->reply2_[1]);
+    this->changed_++;
+    this->record_result_(true);
+    return;
+  }
   if (this->reply2_len_ != 2 || this->reply2_[0] != this->reply1_[0] || this->reply2_[1] != this->reply1_[1]) {
     LOG_FAILURE("%02X %02X: copies differ", item.a, item.b);
     this->record_result_(false);
@@ -329,9 +338,9 @@ void GenvexPanel::log_snapshot_() {
   }
   const uint32_t minutes = this->uptime_ms_ / 60000;
   ESP_LOGI(TAG,
-           "status:%s; temperatures (raw)%s; %" PRIu32 " transactions, %" PRIu32 " failed; "
-           "up %" PRIu32 "h%02" PRIu32 "m",
-           regs, temps, this->transactions_, this->failures_, minutes / 60, minutes % 60);
+           "status:%s; temperatures (raw)%s; %" PRIu32 " transactions, %" PRIu32 " failed, %" PRIu32
+           " changed between copies; up %" PRIu32 "h%02" PRIu32 "m",
+           regs, temps, this->transactions_, this->failures_, this->changed_, minutes / 60, minutes % 60);
 }
 
 void GenvexPanel::decode_read_(uint8_t a, uint8_t b, uint8_t value) {

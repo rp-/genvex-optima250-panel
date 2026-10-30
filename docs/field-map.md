@@ -33,9 +33,13 @@ own master) · **matches** = value matches the panel menu but was not changed ·
 Temperature example: raw `01 e1` = 481 → 18.1 °C.
 
 The two bytes of a temperature are separate reads, ~250 ms apart (high byte first). When
-the value crosses a 256 boundary in between, the pair is torn and reads ±25.6 K off for
-one cycle — e.g. `01 ff` (21.1 °C) → `02 00` (21.2 °C) read as `01 00` = −4.4 °C. A master
-should not publish such a jump unless the next cycle confirms it.
+the value crosses a 256 boundary in between, the pair is torn and reads ±25.6 K off —
+e.g. `01 ff` (21.1 °C) → `02 00` (21.2 °C) read as `01 00` = −4.4 °C. A value sitting at
+the boundary flips back and forth, so this repeats over several cycles (seen live on T7 at
+21.1/21.2 °C, 2026-10-30); a master should correct the pair by ±256 rather than wait for
+a confirming cycle. The board can also update a value between the two copies of one read
+(25 ms apart): both replies are valid but differ in the value byte (`01 0b` → `f5 01` and
+`f5 02`). That is no transmission error; drop the read and take the next cycle's.
 
 ## Writes (panel → board)
 

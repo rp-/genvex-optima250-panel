@@ -151,6 +151,7 @@ class GenvexPanel : public Component, public uart::UARTDevice {
   uint16_t errors_in_row_{0};
   uint32_t transactions_{0};
   uint32_t failures_{0};
+  uint32_t changed_{0};  // reads whose two copies differ only in the value
   bool link_ok_{false};
   bool link_reported_{false};
   uint32_t snapshot_start_{0};
