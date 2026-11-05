@@ -18,7 +18,7 @@ own master) · **matches** = value matches the panel menu but was not changed ·
 | `01 0b`/`01 0c` | f5 / f4 | T7 extract air (Abluft) | same as T1 | confirmed |
 | `01 0d`/`01 0e` | f3 / f2 | T8 water-frost sensor | raw 0 → −30.0 = not fitted | confirmed |
 | `01 0f`/`01 10` | f1 / f0 | T9 | raw 0 → −30.0 = not fitted | confirmed |
-| `01 11` | a8 | state flag? | 02 while `01 12` ≥ 0, 01 while < 0 (00 stopped) | unclear |
+| `01 11` | a8 | state flag? | 02 while `01 12` ≥ 0, 01 while < 0; 00 after power-up until the first write; keeps following `01 12` while the unit is off | unclear |
 | `01 12` | a7 | controller value from the corrected room temperature (signed, 0.1 °C) | follows `47` and service 16 1:1 (+3.0 °C → +30), but drifts and settles over time | unclear |
 | `01 13` | a5 | actual supply fan | % | confirmed |
 | `01 14` | a4 | actual extract fan | % | confirmed |
