@@ -20,15 +20,15 @@ own master) · **matches** = value matches the panel menu but was not changed ·
 | `01 0f`/`01 10` | f1 / f0 | T9 | raw 0 → −30.0 = not fitted | confirmed |
 | `01 11` | a8 | state flag? | 02 while `01 12` ≥ 0, 01 while < 0; 00 after power-up until the first write; keeps following `01 12` while the unit is off | unclear |
 | `01 12` | a7 | controller value from the corrected room temperature (signed, 0.1 °C) | follows `47` and service 16 1:1 (+3.0 °C → +30), but drifts and settles over time | unclear |
-| `01 13` | a5 | actual supply fan | % | confirmed |
+| `01 13` | a5 | actual supply fan (lowered by the frost protection, see notes) | % | confirmed |
 | `01 14` | a4 | actual extract fan | % | confirmed |
 | `01 15` | 98 | constant 10 (board ID / firmware?) | | replay |
 | `01 16` | 97 | constant 22, read at power-up only | | replay |
 | `01 17` | 94 | constant 98 | | replay |
-| `02 01` | ef | status bits: **bit 4 (0x10) = unit running / operating relay** | other bits unknown | bit 4 confirmed |
+| `02 01` | ef | status bits: **bit 4 (0x10) = unit running / operating relay**; **bit 6 (0x40) = preheater heating** | other bits unknown | bits 4 and 6 confirmed |
 | `02 02` | ee | constant 0 (alarm bits?) | | unknown |
-| `02 03` | ed | modulating bypass damper (0–10 V output on L11) | 0–255 = 0–100 % | confirmed (changes with the setpoint); stays 0 on units with the ON/OFF damper |
-| `02 04` | ec | relay outputs: **bit 1 (0x02) = ON/OFF bypass** (relay R12, terminal H8, set = open); **bit 2 (0x04) = aux relay R9** (H17) | other bits unknown | confirmed |
+| `02 03` | ed | modulating bypass damper (0–10 V output on L11), from the room temperature T2 (`47`) | 0–255 = 0–100 % | confirmed (changes with the setpoint); also set on units with the ON/OFF damper |
+| `02 04` | ec | relay outputs: **bit 1 (0x02) = ON/OFF bypass** (relay R12, terminal H8, set = open), from the extract air T7; **bit 2 (0x04) = aux relay R9** (H17) | other bits unknown | confirmed |
 
 Temperature example: raw `01 e1` = 481 → 18.1 °C.
 
@@ -88,6 +88,17 @@ a confirming cycle. The board can also update a value between the two copies of 
   −3.0 compensates the panel's self-heating; a master with an external sensor sends
   443 − 10 × °C and service 16 = 0.0. The display is smoothed and trails `47` by a few
   minutes while the temperature changes. Fitted between 18 and 24 °C.
+- **Preheater**: `02 01` bit 6 is set while the preheater heats (~425 W on the reference
+  unit, user menu 02 on). It switched on at T3 ≈ −5.9 °C and off after ~1 min with T3
+  back at −4.7…−3.7 °C (service 20 = −5.0 °C), every 10–15 min. T3 sits behind the
+  preheater: it jumps by ~3 K within a minute of switching on, so it reads preheated air,
+  not outdoor air, while the preheater runs.
+- **Frost protection** (service 24): while T4 is at or below service 24 the board lowers
+  only the supply fan, in 2 % steps every ~2 min (45 % → 31 % seen), and holds T4 at
+  service 24; the extract fan stays at its step value. `01 13` shows the lowered value.
+- **Bypass, ON/OFF vs. modulating**: with the room (T2) at 24.3–24.4 °C, the extract air T7
+  at ~22 °C and setpoint 22.0, `02 03` went to 100 % for 3½ h while `02 04` bit 1 stayed
+  off: the ON/OFF bypass follows T7, the modulating output T2.
 - The service-menu numbers above refer to the ES950 (German "Optima 250 DE") menu.
 - Settings that never appear on the wire are listed in [protocol.md](protocol.md).
 

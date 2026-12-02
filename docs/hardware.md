@@ -72,9 +72,9 @@ buffer (non-inverting, 5 V supply) or a logic-level N-MOSFET (inverting).
 On units with the ON/OFF bypass (motor on terminal H8: 1 red, 2 blue, 3 yellow), the board
 reports the bypass state in read `02 04` (entity `bypass`). With the bypass closed (normal
 case) the unit recovers heat: one of T1/T4 is close to the extract air, the other close to
-the outdoor air; with the bypass open they swap roles. The bypass opens when the room
-temperature reaches setpoint + service 21 (and outdoor air is above service 29 and below
-the extract air), so lowering the setpoint by more than service 21 below the room
+the outdoor air; with the bypass open they swap roles. The bypass opens when the extract
+air (T7) reaches setpoint + service 21 (and outdoor air is above service 29 and below
+the extract air), so lowering the setpoint by more than service 21 below the extract air
 temperature opens it within ~2 minutes.
 
 The unit's own temperatures cannot tell an inverted damper from swapped T1/T4 sensors —
