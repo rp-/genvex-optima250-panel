@@ -13,6 +13,7 @@ from . import CONF_GENVEX_PANEL_ID, GenvexPanel
 CONF_RUNNING = "running"
 CONF_LINK = "link"
 CONF_BYPASS = "bypass"
+CONF_PREHEATING = "preheating"
 
 CONFIG_SCHEMA = cv.Schema(
     {
@@ -28,6 +29,10 @@ CONFIG_SCHEMA = cv.Schema(
             device_class=DEVICE_CLASS_OPENING,
             icon="mdi:valve",
         ),
+        cv.Optional(CONF_PREHEATING): binary_sensor.binary_sensor_schema(
+            device_class=DEVICE_CLASS_RUNNING,
+            icon="mdi:heating-coil",
+        ),
     }
 )
 
@@ -40,3 +45,5 @@ async def to_code(config):
         cg.add(hub.set_link_binary_sensor(await binary_sensor.new_binary_sensor(conf)))
     if conf := config.get(CONF_BYPASS):
         cg.add(hub.set_bypass_binary_sensor(await binary_sensor.new_binary_sensor(conf)))
+    if conf := config.get(CONF_PREHEATING):
+        cg.add(hub.set_preheating_binary_sensor(await binary_sensor.new_binary_sensor(conf)))

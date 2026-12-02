@@ -93,6 +93,7 @@ class GenvexPanel : public Component, public uart::UARTDevice {
   void set_running_binary_sensor(binary_sensor::BinarySensor *s) { this->running_ = s; }
   void set_link_binary_sensor(binary_sensor::BinarySensor *s) { this->link_ = s; }
   void set_bypass_binary_sensor(binary_sensor::BinarySensor *s) { this->bypass_ = s; }
+  void set_preheating_binary_sensor(binary_sensor::BinarySensor *s) { this->preheating_ = s; }
 #endif
 #ifdef USE_FAN
   void set_fan(GenvexFan *f) { this->fan_ = f; }
@@ -187,6 +188,7 @@ class GenvexPanel : public Component, public uart::UARTDevice {
   binary_sensor::BinarySensor *running_{nullptr};
   binary_sensor::BinarySensor *link_{nullptr};
   binary_sensor::BinarySensor *bypass_{nullptr};
+  binary_sensor::BinarySensor *preheating_{nullptr};
 #endif
 #ifdef USE_FAN
   GenvexFan *fan_{nullptr};

@@ -418,6 +418,8 @@ void GenvexPanel::decode_read_(uint8_t a, uint8_t b, uint8_t value) {
 #ifdef USE_BINARY_SENSOR
   if (a == 0x02 && b == 0x01 && this->running_ != nullptr)
     this->running_->publish_state((value & 0x10) != 0);
+  if (a == 0x02 && b == 0x01 && this->preheating_ != nullptr)
+    this->preheating_->publish_state((value & 0x40) != 0);
   if (a == 0x02 && b == 0x04 && this->bypass_ != nullptr)
     this->bypass_->publish_state((value & 0x02) != 0);
 #endif

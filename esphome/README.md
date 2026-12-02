@@ -12,7 +12,7 @@ exactly the panel's poll cycle ([docs/protocol.md](../docs/protocol.md)).
 - runs the panel's cycle (~16 s): reads sent twice, `02 05` after every write, the
   power-up reads first; only addresses the panel itself uses are ever written;
 - checks every reply (tag, write echo, both read copies equal) and reports the link state;
-- decodes temperatures, fan speeds, the bypass state and the "running" bit;
+- decodes temperatures, fan speeds, the bypass state and the "running" and "preheating" bits;
 - corrects torn 16-bit temperature reads (±25.6 K when a value crosses a 256 boundary
   between its two byte reads); any other jump of more than 10 K is only published once
   the next cycle confirms it;
@@ -84,7 +84,7 @@ needs a correction).
 | Platform | Keys |
 |---|---|
 | `sensor` | `supply_temperature`, `outdoor_temperature`, `exhaust_temperature`, `extract_temperature`, `supply_fan`, `extract_fan`, `bypass_damper` (modulating damper only) |
-| `binary_sensor` | `running`, `link`, `bypass` (ON/OFF damper open) |
+| `binary_sensor` | `running`, `link`, `bypass` (ON/OFF damper open), `preheating` (preheater heating now) |
 | `fan` | `ventilation`: off, speed 1–3 (= step 1–3), preset mode `Boost` |
 | `number` | `setpoint` (15–30 °C, 0.5 steps); `supply_step1`…`supply_step3`, `extract_step1`…`extract_step3` (0–100 %, see below) |
 | `switch` | `preheat` |

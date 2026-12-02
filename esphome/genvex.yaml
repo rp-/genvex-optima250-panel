@@ -76,6 +76,8 @@ binary_sensor:
       name: Link to main board
     bypass:
       name: Bypass
+    preheating:            # preheater heating now (the switch below only enables it)
+      name: Preheating
 
 fan:
   - platform: genvex_panel
